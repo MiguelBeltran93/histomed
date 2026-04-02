@@ -1,70 +1,100 @@
-# Getting Started with Create React App
+# Histomed 🏥
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+App móvil de historial médico personal. Permite gestionar documentos médicos, medicamentos y citas desde una interfaz web que simula una app nativa.
 
-## Available Scripts
+## Stack
 
-In the project directory, you can run:
+- React 19
+- Create React App
+- Estilos inline (sin dependencias de UI externas)
 
-### `npm start`
+## Cómo correr el proyecto
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```bash
+npm install
+npm start
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Abre [http://localhost:3000](http://localhost:3000) en el navegador.
 
-### `npm test`
+---
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Flujo de trabajo — GitFlow
 
-### `npm run build`
+### Ramas principales
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+| Rama | Propósito |
+|------|-----------|
+| `main` | Código en producción. Solo recibe merges desde `release/*` y `hotfix/*`. |
+| `develop` | Rama de integración. Base para todos los features. |
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Ramas de soporte
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| Tipo | Nomenclatura | Nace de | Mergea a |
+|------|-------------|---------|----------|
+| Feature | `feature/nombre-feature` | `develop` | `develop` |
+| Release | `release/x.x.x` | `develop` | `main` + `develop` |
+| Hotfix | `hotfix/nombre-fix` | `main` | `main` + `develop` |
 
-### `npm run eject`
+### Flujo para un nuevo feature
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+```bash
+# 1. Crear rama desde develop
+git checkout develop
+git checkout -b feature/nombre-feature
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+# 2. Desarrollar y hacer commits
+git add .
+git commit -m "feat: descripción del cambio"
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+# 3. Mergear de vuelta a develop al terminar
+git checkout develop
+git merge --no-ff feature/nombre-feature
+git branch -d feature/nombre-feature
+git push origin develop
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Convención de commits
 
-## Learn More
+```
+feat:     nueva funcionalidad
+fix:      corrección de bug
+refactor: refactorización sin cambio de comportamiento
+style:    cambios de estilos / UI
+docs:     documentación
+chore:    tareas de mantenimiento (deps, config)
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Flujo para un release
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```bash
+git checkout develop
+git checkout -b release/1.0.0
 
-### Code Splitting
+# ajustes finales, bump de versión...
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+git checkout main
+git merge --no-ff release/1.0.0
+git tag -a v1.0.0 -m "Release 1.0.0"
 
-### Analyzing the Bundle Size
+git checkout develop
+git merge --no-ff release/1.0.0
+git branch -d release/1.0.0
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+### Flujo para un hotfix
 
-### Making a Progressive Web App
+```bash
+git checkout main
+git checkout -b hotfix/nombre-fix
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+# fix urgente...
 
-### Advanced Configuration
+git checkout main
+git merge --no-ff hotfix/nombre-fix
+git tag -a v1.0.1 -m "Hotfix 1.0.1"
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+git checkout develop
+git merge --no-ff hotfix/nombre-fix
+git branch -d hotfix/nombre-fix
+```

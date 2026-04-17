@@ -36,6 +36,9 @@
     "uuid": "^9.0.1",
     "cookie-parser": "^1.4.6"
   },
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  },
   "devDependencies": {
     "@nestjs/cli": "^10.3.2",
     "@nestjs/schematics": "^10.1.1",

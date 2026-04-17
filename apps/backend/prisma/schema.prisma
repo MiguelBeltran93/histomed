@@ -1,0 +1,235 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum UserRole {
+  patient
+  doctor
+}
+
+enum DocumentCategory {
+  exam
+  consultation
+  prescription
+  vaccine
+  imaging
+}
+
+enum AppointmentStatus {
+  scheduled
+  completed
+  cancelled
+  no_show
+}
+
+enum NotificationType {
+  appointment_reminder
+  document_shared
+  medication_reminder
+  system
+}
+
+enum AuditAction {
+  create
+  read
+  update
+  delete
+  share
+  download
+}
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  role            UserRole  @default(patient)
+  isActive        Boolean   @default(true) @map("is_active")
+  isEmailVerified Boolean   @default(false) @map("is_email_verified")
+  lastLoginAt     DateTime? @map("last_login_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  profile       Profile?
+  documents     Document[]
+  medications   Medication[]
+  appointments  Appointment[]
+  shareTokens   ShareToken[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@map("users")
+}
+
+model Profile {
+  id          String    @id @default(uuid())
+  userId      String    @unique @map("user_id")
+  firstName   String    @map("first_name")
+  lastName    String    @map("last_name")
+  dateOfBirth DateTime? @map("date_of_birth")
+  phone       String?
+  avatarUrl   String?   @map("avatar_url")
+  bloodType   String?   @map("blood_type")
+  allergies   String[]  @default([])
+  address     String?
+  emergencyContactName  String? @map("emergency_contact_name")
+  emergencyContactPhone String? @map("emergency_contact_phone")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model Document {
+  id           String           @id @default(uuid())
+  userId       String           @map("user_id")
+  title        String
+  description  String?
+  category     DocumentCategory
+  fileUrl      String           @map("file_url")
+  fileKey      String           @map("file_key")
+  mimeType     String           @map("mime_type")
+  sizeBytes    BigInt           @map("size_bytes")
+  isEncrypted  Boolean          @default(true) @map("is_encrypted")
+  tags         String[]         @default([])
+  documentDate DateTime?        @map("document_date")
+  issuerName   String?          @map("issuer_name")
+  issuerEntity String?          @map("issuer_entity")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareTokens ShareToken[]
+  auditLogs   AuditLog[]
+
+  @@index([userId, category])
+  @@index([userId, documentDate])
+  @@map("documents")
+}
+
+model Medication {
+  id              String    @id @default(uuid())
+  userId          String    @map("user_id")
+  name            String
+  dosage          String
+  frequency       String
+  startDate       DateTime  @map("start_date")
+  endDate         DateTime? @map("end_date")
+  instructions    String?
+  prescribedBy    String?   @map("prescribed_by")
+  isActive        Boolean   @default(true) @map("is_active")
+  reminderEnabled Boolean   @default(false) @map("reminder_enabled")
+  reminderTimes   String[]  @default([]) @map("reminder_times")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  user User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  logs MedicationLog[]
+
+  @@index([userId, isActive])
+  @@map("medications")
+}
+
+model MedicationLog {
+  id           String     @id @default(uuid())
+  medicationId String     @map("medication_id")
+  takenAt      DateTime   @map("taken_at")
+  scheduledAt  DateTime   @map("scheduled_at")
+  status       String     // taken | skipped | late
+  notes        String?
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId, takenAt])
+  @@map("medication_logs")
+}
+
+model Appointment {
+  id           String            @id @default(uuid())
+  userId       String            @map("user_id")
+  title        String
+  description  String?
+  doctorName   String?           @map("doctor_name")
+  specialty    String?
+  location     String?
+  scheduledAt  DateTime          @map("scheduled_at")
+  durationMins Int               @default(30) @map("duration_mins")
+  status       AppointmentStatus @default(scheduled)
+  notes        String?
+  reminderAt   DateTime?         @map("reminder_at")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scheduledAt])
+  @@map("appointments")
+}
+
+model ShareToken {
+  id         String    @id @default(uuid())
+  userId     String    @map("user_id")
+  documentId String?   @map("document_id")
+  token      String    @unique
+  expiresAt  DateTime  @map("expires_at")
+  maxUses    Int?      @map("max_uses")
+  useCount   Int       @default(0) @map("use_count")
+  accessPin  String?   @map("access_pin")
+  isRevoked  Boolean   @default(false) @map("is_revoked")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([token])
+  @@index([userId])
+  @@map("share_tokens")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  body      String
+  isRead    Boolean          @default(false) @map("is_read")
+  metadata  Json?
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String      @id @default(uuid())
+  userId     String      @map("user_id")
+  documentId String?     @map("document_id")
+  action     AuditAction
+  ipAddress  String?     @map("ip_address")
+  userAgent  String?     @map("user_agent")
+  metadata   Json?
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([documentId])
+  @@map("audit_logs")
+}

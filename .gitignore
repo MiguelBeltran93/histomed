@@ -1,23 +1,47 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
+# Dependencies
+node_modules
+.pnp
 .pnp.js
 
-# testing
-/coverage
-
-# production
+# Build outputs
 /build
+dist
+.turbo
+*.tsbuildinfo
+*.js
+*.js.map
+*.d.ts
+packages/shared/src/types/
+packages/shared/src/index.*
 
-# misc
-.DS_Store
+# Legacy CRA (removed from git tracking, files remain on disk)
+/src
+/public
+test_write.txt
+test_commit_test.txt
+*.cleared
+*.done
+*.bak*
+
+# Environment
+.env
 .env.local
+.env.*.local
 .env.development.local
 .env.test.local
 .env.production.local
 
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Testing
+/coverage
+
+# Misc
+.DS_Store
+*.pem
+/.idea

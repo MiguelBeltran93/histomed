@@ -1,0 +1,53 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches: [develop]
+
+jobs:
+  deploy:
+    name: Build & Deploy Staging
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Cache Turbo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+
+      - name: Build all apps
+        run: pnpm turbo build
+
+      # Frontend → Vercel
+      # Configura VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID en GitHub Secrets
+      - name: Deploy Frontend to Vercel (Staging)
+        run: |
+          echo "Configura el deploy de Vercel aquí"
+          echo "Ver: https://vercel.com/docs/cli"
+        # Descomenta cuando tengas las credenciales:
+        # - run: npx vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      # Backend → Railway
+      # Configura RAILWAY_TOKEN en GitHub Secrets
+      - name: Deploy Backend to Railway (Staging)
+        run: |
+          echo "Configura el deploy de Railway aquí"
+          echo "Ver: https://docs.railway.app/deploy/deployments"
+        # Descomenta cuando tengas las credenciales:
+        # - run: npx @railway/cli up --token=${{ secrets.RAILWAY_TOKEN }}

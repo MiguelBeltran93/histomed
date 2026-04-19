@@ -8,6 +8,11 @@ node_modules
 dist
 .turbo
 *.tsbuildinfo
+*.js
+*.js.map
+*.d.ts
+packages/shared/src/types/
+packages/shared/src/index.*
 
 # Legacy CRA (removed from git tracking, files remain on disk)
 /src
